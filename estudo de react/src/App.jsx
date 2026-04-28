@@ -1,30 +1,33 @@
 import Tasks from "./components/Tasks";
 import AddTask from "./components/AddTask";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 function App() {
-  const [tasks, setTasks] = useState([
+
+  // o local storage nos ajuda a recuperar os dados que ele possuia antes de sair ou recarregar da tela 
+  const [tasks, setTasks] = useState(JSON.parse(localStorage.getItem("tasks")) || [] );
+
+  useEffect(()=>{
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+  }, [tasks])
+
+  useEffect(()=> {
+    const fetchTasks = async () => {
+    //chamar api
+    const response = await fetch("https://jsonplaceholder.typicode.com/todos?_limit=10",
     {
-      id: 1,
-      title: "Estudar programação",
-      description:
-        "Estudar programação para se tornar um desenvolvedor full stack",
-      isCompleted: false,
-    },
-    {
-      id: 2,
-      title: "Estudar React",
-      description: "Estudar react para se tornar um desenvolvedor full stack",
-      isCompleted: false,
-    },
-    {
-      id: 3,
-      title: "Estudar Tailwind",
-      description:
-        "Estudar tailwind para se tornar um desenvolvedor full stack",
-      isCompleted: false,
-    },
-  ]);
+      method: 'GET',
+    });
+
+        //pegar dados que ela retorna
+    const data = await response.json();
+
+    //armazenar
+    setTasks(data)      
+    };
+
+    fetchTasks();
+  }, [])
 
   function onTaskClick(taskId) {
     const newTasks = tasks.map((task) => {
@@ -44,10 +47,12 @@ function App() {
   function onAddTaskSubmit(title, description) {
     const newTask = {
       id: tasks.length + 1,
-      title: title,
-      description: description,
+      title,
+      description,
       isCompleted: false,
     };
+    
+    setTasks([...tasks, newTask])
   }
 
   return (
@@ -56,7 +61,7 @@ function App() {
         <h1 className="text-3xl text-slate-100 font-bold text-center">
           Gerenciador de tarefas
         </h1>
-        <AddTask />
+        <AddTask onAddTaskSubmit={onAddTaskSubmit}/>
         <Tasks
           tasks={tasks}
           onTaskClick={onTaskClick}
